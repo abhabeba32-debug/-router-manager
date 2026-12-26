@@ -1,25 +1,36 @@
 name: Build APK
-
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
+      - name: Unzip and prepare
+        run: |
+          unzip -o *.zip -d extracted || true
+          find extracted -type f | head -n 100
+          if find extracted -name pubspec.yaml | grep -q .; then
+            DIR=$(dirname $(find extracted -name pubspec.yaml | head -n 1))
+            cp -r $DIR/. .
+          else
+            flutter create --org com.router --project-name router_manager temp_app
+            cp -r temp_app/android temp_app/ios temp_app/pubspec.yaml . 2>/dev/null || true
+            mkdir -p lib
+            MAIN=$(find extracted -name "*.dart" | head -n 1)
+            echo "Dart file: $MAIN"
+            cp "$MAIN" lib/main.dart
+            flutter pub add http shared_preferences
+          fi
+          ls -la
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: app-release
+          name: router-manager-apk
           path: build/app/outputs/flutter-apk/app-release.apk

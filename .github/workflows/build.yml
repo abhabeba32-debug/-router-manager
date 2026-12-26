@@ -1,6 +1,10 @@
 name: Build APK
+
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -8,20 +12,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
         with:
-          gradle-version: 8.7
-      - name: Unzip project
-        run: |
-          mkdir -p project
-          unzip -o *.zip -d project
-          ls -R project
-      - name: Build
-        working-directory: project
-        run: gradle assembleDebug --stacktrace
+          channel: 'stable'
+      - run: flutter pub get
+      - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: router-app
-          path: project/app/build/outputs/apk/debug/*.apk
+          name: app-release
+          path: build/app/outputs/flutter-apk/app-release.apk
